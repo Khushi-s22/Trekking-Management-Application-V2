@@ -4,15 +4,20 @@ from models import User, Admin, Trekker, Staff, Treks, Notification, Bookings , 
 from config import Config
 from werkzeug.security import check_password_hash, generate_password_hash 
 from flask_jwt_extended import JWTManager
+from flask_cors import CORS
 
 
-jwt = JWTManager()
+
 
 app = Flask(__name__)
 app.config.from_object(Config)
 
+CORS(app)  
+
 #connect SQLAlchemy with Flask
 db.init_app(app)
+
+jwt = JWTManager()
 jwt.init_app(app)
 
 # Create tables 
