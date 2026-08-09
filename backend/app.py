@@ -131,45 +131,12 @@ def uploaded_file(filename):
     )
 
 
-'''@app.route('/create_admin')
-def create_admin():
-    if User.query.filter_by(role='admin').first():
-        return "Admin already exists"
 
-    user = User(
-        email="admin01@gmail.com",
-        password=generate_password_hash("admin234"),
-        role="admin"
-    )
-    db.session.add(user)
-    db.session.commit()
-
-    admin = Admin(name="Admin", user_id=user.id)
-    db.session.add(admin)
-    db.session.commit()
-
-    return ("Admin created") '''
 
 if __name__ == "__main__":
     app.run(debug = True )
 
 
 
-#===================================================================================================
 
-
-#====================================================================================================
-#====================================================================================================
-
-# Public API → @jwt_required() nahi
-# Logged-in user ke liye API → @jwt_required()
-# Specific role ke liye API → @jwt_required() + role check
-'''Important:
-
-Ye basic logout hai. Ismein frontend token ko delete karega:
-
-localStorage.removeItem("access_token")
-localStorage.removeItem("role")
-
-Phir user login page par chala jayega.'''
 
