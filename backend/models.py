@@ -25,11 +25,11 @@ class Trekker(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     trekker_name = db.Column(db.String(50), nullable=False) 
     phone_no = db.Column(db.String(15), unique=True, nullable=False)
-    gender = db.Column(db.String(10), nullable=False)
-    age = db.Column(db.Integer, nullable=False)
+    gender = db.Column(db.String(10), nullable=True)
+    age = db.Column(db.Integer, nullable=True)
     address = db.Column(db.Text)
     medical_issue = db.Column(db.Text)
-    emergency_contact = db.Column(db.String(15),nullable=False)
+    emergency_contact = db.Column(db.String(15),nullable=True)
 
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     bookings = db.relationship('Bookings' , backref='trekker')
@@ -42,8 +42,8 @@ class Staff(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     staff_name = db.Column(db.String(50), nullable=False) 
     phone_no = db.Column(db.String(15), unique=True, nullable=False)
-    gender = db.Column(db.String(10), nullable=False)
-    age = db.Column(db.Integer, nullable=False)
+    gender = db.Column(db.String(10), nullable=True)
+    age = db.Column(db.Integer, nullable=True)
     address = db.Column(db.Text)
     experience = db.Column(db.String(100))
     joined_at = db.Column(db.DateTime, default=datetime.utcnow)
@@ -52,6 +52,7 @@ class Staff(db.Model):
     user_id = db.Column(db.Integer, db.ForeignKey('user.id'), nullable=False)
     treks = db.relationship('Treks' , backref='staff')
     history = db.relationship('Trek_History',backref='staff')
+    notifications = db.relationship('Notification',backref='staff')
 
 
 class Treks(db.Model):
@@ -66,10 +67,11 @@ class Treks(db.Model):
     start_date = db.Column(db.Date)
     end_date = db.Column(db.Date)
     status = db.Column(db.String(50), nullable = False) # open/closed 
+    trek_status = db.Column(db.String(50),nullable=False ,default= 'upcoming')
     created_at = db.Column(db.DateTime, default=datetime.utcnow)
 
     admin_id = db.Column(db.Integer, db.ForeignKey('admin.id'), nullable=False)
-    staff_id = db.Column(db.Integer, db.ForeignKey('staff.id'), nullable=False)
+    staff_id = db.Column(db.Integer, db.ForeignKey('staff.id'), nullable=True)
     bookings = db.relationship('Bookings' , backref='trek')
     images = db.relationship('Trek_Image',backref='trek')
     reviews = db.relationship('Trek_Reviews', backref='trek')
@@ -97,10 +99,13 @@ class Payments(db.Model):
 
 class Notification(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
-    message = db.Column(db.Text)
+    message = db.Column(db.Text , nullable=False)
     is_read = db.Column(db.Boolean, default=False)
+    created_at = db.Column(db.DateTime,default=datetime.utcnow)
 
-    trekker_id = db.Column(db.Integer,db.ForeignKey('trekker.id'))
+
+    trekker_id = db.Column(db.Integer,db.ForeignKey('trekker.id'),nullable=True)
+    staff_id = db.Column(db.Integer,db.ForeignKey('staff.id'),nullable=True)
 
 class Trek_Image(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
@@ -128,12 +133,6 @@ class Trek_History(db.Model): # user's trek history
     staff_id = db.Column(db.Integer,db.ForeignKey('staff.id'))
 
 
-
-#Relationship ka rule
-#Parent table:
-#children = db.relationship('Child')
-#Child table:
-#parent_id = db.Column(db.Integer,db.ForeignKey('parent.id'))
 
     
 
