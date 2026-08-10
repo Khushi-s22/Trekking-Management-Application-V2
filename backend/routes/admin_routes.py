@@ -1,10 +1,13 @@
 from flask_restful import Resource
 from flask import request ,current_app
-from models import db, User , Staff, Treks, Bookings, Payments , Trekker  , Trek_Image
+from models import db, User , Staff, Treks, Bookings, Payments , Trekker  , Trek_Image , Notification
 from werkzeug.security import generate_password_hash
 from flask_jwt_extended import (  jwt_required, get_jwt)
 from werkzeug.utils import secure_filename
 import os
+from celery_app import send_staff_assignment_email
+from celery_app import send_staff_unassignment_email
+from celery_app import send_staff_welcome_email , send_staff_deleted_email
 
 
 class AdminDashboard(Resource):
@@ -124,6 +127,20 @@ class CreateStaff(Resource):
             db.session.add(new_staff)
             db.session.commit()
 
+            notification = Notification(
+                message = " Your TrekMate staff account has been created successfully.",
+                staff_id = new_staff.id
+            )
+
+            db.session.add(notification)
+            db.session.commit()
+
+            send_staff_welcome_email.delay(
+                email,
+                staff_name,
+                password
+            )
+
 
             return {
                 "message": "Staff created successfully",
@@ -139,7 +156,6 @@ class CreateStaff(Resource):
                 "message": "Database Error"
             },500
 
-    
 class DeleteStaff(Resource):
 
     @jwt_required()
@@ -163,24 +179,44 @@ class DeleteStaff(Resource):
 
         try:
 
+            # Save email before deleting user
+            staff_email = user.email if user else None
+            staff_name = staff.staff_name
+
+
+            # Delete staff
             db.session.delete(staff)
 
+            # Delete user
             if user:
                 db.session.delete(user)
 
             db.session.commit()
 
+
+            # Send deletion email
+            if staff_email:
+
+                send_staff_deleted_email.delay(
+                    staff_email,
+                    staff_name
+                )
+
+
             return {
                 "message": "Staff deleted successfully"
             }, 200
-        
-        except Exception:
+
+
+        except Exception as e:
 
             db.session.rollback()
 
+            print("Delete Staff Error:", e)
+
             return {
                 "message": "Database Error"
-            },500
+            }, 500
 
 class GetAllStaff(Resource):
     @jwt_required()
@@ -221,8 +257,8 @@ class GetAllStaff(Resource):
             "message": "Staff fetched successfully",
             "staff": staff_list
         }, 200
-
 class AssignStaff(Resource):
+
     @jwt_required()
     def put(self, trek_id):
 
@@ -234,12 +270,14 @@ class AssignStaff(Resource):
                 "message": "Access Denied"
             }, 403
 
+
         data = request.get_json()
 
         if not data:
             return {
                 "message": "Request body is required"
-        },400
+            }, 400
+
 
         staff_id = data.get("staff_id")
 
@@ -247,6 +285,7 @@ class AssignStaff(Resource):
             return {
                 "message": "Staff ID is required"
             }, 400
+
 
         # Check Trek
         trek = Treks.query.get(trek_id)
@@ -256,6 +295,7 @@ class AssignStaff(Resource):
                 "message": "Trek not found"
             }, 404
 
+
         # Check Staff
         staff = Staff.query.get(staff_id)
 
@@ -264,30 +304,73 @@ class AssignStaff(Resource):
                 "message": "Staff not found"
             }, 404
 
+
         # Check Availability
         if not staff.is_available:
             return {
                 "message": "Staff is not available"
             }, 400
 
+
         try:
 
-        # Assign Staff
+            # Assign Staff
             trek.staff_id = staff.id
 
+
+            # Create Notification
+            notification = Notification(
+
+                message=f"You have been assigned to trek: {trek.trek_name}",
+
+                staff_id=staff.id
+
+            )
+
+            db.session.add(notification)
+
+
+            # Save database changes
             db.session.commit()
 
+
+            # Send email through Celery
+
+            user = User.query.get(staff.user_id)
+            if user:
+
+                send_staff_assignment_email.delay(
+
+                    user.email,
+
+                    staff.staff_name,
+
+                    trek.trek_name,
+
+                    trek.location
+
+            )
+
+
             return {
+
                 "message": "Staff assigned successfully"
+
             }, 200
-        except Exception:
+
+
+        except Exception as e:
 
             db.session.rollback()
 
-        return {
-            "message": "Database Error"
-        },500
+            print("Assign Staff Error:", e)
 
+            return {
+
+                "message": "Database Error"
+
+            }, 500
+        
 class UnassignStaff(Resource):
 
     @jwt_required()
@@ -300,6 +383,7 @@ class UnassignStaff(Resource):
                 "message": "Access Denied"
             }, 403
 
+
         trek = Treks.query.get(trek_id)
 
         if not trek:
@@ -307,25 +391,79 @@ class UnassignStaff(Resource):
                 "message": "Trek not found"
             }, 404
 
+
+        # Get currently assigned staff
+        staff_id = trek.staff_id
+
+        if not staff_id:
+            return {
+                "message": "No staff assigned to this trek"
+            }, 400
+
+
+        staff = Staff.query.get(staff_id)
+
+        if not staff:
+            return {
+                "message": "Assigned staff not found"
+            }, 404
+
+
         try:
 
+            # Remove staff from trek
             trek.staff_id = None
 
+
+            # Create notification
+            notification = Notification(
+
+                message=f"You have been unassigned from trek: {trek.trek_name}",
+
+                staff_id=staff.id
+
+            )
+
+            db.session.add(notification)
+
+
+            # Save changes
             db.session.commit()
+
+
+            # Send email
+            user = User.query.get(staff.user_id)
+
+            if user:
+
+                send_staff_unassignment_email.delay(
+
+                    user.email,
+
+                    staff.staff_name,
+
+                    trek.trek_name,
+
+                    trek.location
+
+                )
+
 
             return {
                 "message": "Staff removed successfully"
             }, 200
 
+
         except Exception as e:
 
             db.session.rollback()
 
-            return {
-                "message": "Database Error",
-                "error": str(e)
-            }, 500
+            print("Unassign Staff Error:", e)
 
+            return {
+                "message": "Database Error"
+            }, 500
+        
 class UploadTrekImage(Resource):
 
     @jwt_required()

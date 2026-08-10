@@ -48,7 +48,8 @@ class GetAllPayments(Resource):
 
                 "payment_status": payment.payment_status,
 
-                "paid_at": payment.paid_at
+                "paid_at": payment.paid_at.isoformat()
+                    if payment.paid_at else None
 
             })
 
@@ -225,7 +226,12 @@ class PaymentHistory(Resource):
                     "amount": payment.amount,
                     "payment_method": payment.payment_method,
                     "payment_status": payment.payment_status,
-                    "paid_at": payment.paid_at
+                    "paid_at": (
+                        payment.paid_at.isoformat()
+                        if payment.paid_at
+                        else None
+                    ),
+                    
 
                 })
 

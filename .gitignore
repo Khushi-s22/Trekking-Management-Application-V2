@@ -1,21 +1,36 @@
+# =========================
 # Python
+# =========================
 
 venv/
-**pycache**/
-*.pyc
-instance/
+.venv/
+__pycache__/
+*.py[cod]
 *.db
+instance/
 .env
+.env.*
 
+# =========================
+# Uploaded / Generated Files
+# =========================
+
+backend/uploads/
+uploads/
+
+# =========================
 # Node / Vite
+# =========================
 
 frontend/node_modules/
 frontend/dist/
 frontend/dist-ssr/
 
+# =========================
 # Logs
+# =========================
 
-logs
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -23,26 +38,38 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
-# Local files
+# =========================
+# Local Configuration
+# =========================
 
 *.local
 
+# =========================
 # VS Code
+# =========================
 
 .vscode/*
 !.vscode/extensions.json
 
-# IDE files
+# =========================
+# IntelliJ / JetBrains
+# =========================
 
-.idea
+.idea/
+
+# =========================
+# Visual Studio
+# =========================
+
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
 
-# OS files
+# =========================
+# OS Files
+# =========================
 
 .DS_Store
 Thumbs.db
-

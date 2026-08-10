@@ -122,7 +122,7 @@ api.add_resource(AddReview,"/api/trekker/review")
 api.add_resource(TrekHistory,"/api/trekker/history")
 
 
-@app.route("/uploads/<path:filename>")
+@app.route("/uploads/<filename>")
 def uploaded_file(filename):
 
     return send_from_directory(

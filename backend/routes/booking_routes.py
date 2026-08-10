@@ -1,6 +1,10 @@
 from flask_restful import Resource
 from flask_jwt_extended import jwt_required, get_jwt ,get_jwt_identity
-from models import db, Bookings, Trekker, Treks, User
+from models import db, Bookings, Trekker, Treks, User , Notification
+from celery_app import (
+    send_booking_approved_email,
+    send_booking_rejected_email
+)
 
 #+============================  Admin's Booking API's ==============================================
 
@@ -42,7 +46,8 @@ class GetAllBookings(Resource):
 
                 "total_people": booking.total_people,
 
-                "booking_date": booking.booking_date,
+                "booking_date": booking.booking_date.isoformat()
+                    if booking.booking_date else None,
 
                 "booking_status": booking.booking_status,
 
@@ -65,35 +70,89 @@ class ApproveBooking(Resource):
 
         if claims["role"] != "admin":
             return {
-                "message":"Access Denied"
-            },403
+                "message": "Access Denied"
+            }, 403
 
 
         booking = Bookings.query.get(booking_id)
 
-
         if not booking:
             return {
-                "message":"Booking not found"
-            },404
+                "message": "Booking not found"
+            }, 404
 
 
-        booking.booking_status = "confirmed"
+        trekker = Trekker.query.get(booking.trekker_id)
+
+        if not trekker:
+            return {
+                "message": "Trekker not found"
+            }, 404
+
+
+        trek = Treks.query.get(booking.trek_id)
+
+        if not trek:
+            return {
+                "message": "Trek not found"
+            }, 404
+
+
+        user = User.query.get(trekker.user_id)
+
+        if not user:
+            return {
+                "message": "Trekker user not found"
+            }, 404
+
 
         try:
 
+            # Update booking
+            booking.booking_status = "confirmed"
+
+
+            # Create notification
+            notification = Notification(
+
+                message=f"Your booking for {trek.trek_name} has been confirmed.",
+
+                trekker_id=trekker.id
+
+            )
+
+            db.session.add(notification)
+
+
             db.session.commit()
 
+
+            # Send email through Celery
+            send_booking_approved_email.delay(
+
+                user.email,
+
+                trekker.trekker_name,
+
+                trek.trek_name
+
+            )
+
+
             return {
-                "message":"Booking approved successfully"
-            },200
-        except Exception:
+                "message": "Booking approved successfully"
+            }, 200
+
+
+        except Exception as e:
 
             db.session.rollback()
 
-        return {
-            "message": "Database Error"
-        },500
+            print("Approve Booking Error:", e)
+
+            return {
+                "message": "Database Error"
+            }, 500
 
 class RejectBooking(Resource):
 
@@ -104,36 +163,89 @@ class RejectBooking(Resource):
 
         if claims["role"] != "admin":
             return {
-                "message":"Access Denied"
-            },403
+                "message": "Access Denied"
+            }, 403
 
 
         booking = Bookings.query.get(booking_id)
 
-
         if not booking:
             return {
-                "message":"Booking not found"
-            },404
+                "message": "Booking not found"
+            }, 404
 
 
-        booking.booking_status = "cancelled"
+        trekker = Trekker.query.get(booking.trekker_id)
+
+        if not trekker:
+            return {
+                "message": "Trekker not found"
+            }, 404
+
+
+        trek = Treks.query.get(booking.trek_id)
+
+        if not trek:
+            return {
+                "message": "Trek not found"
+            }, 404
+
+
+        user = User.query.get(trekker.user_id)
+
+        if not user:
+            return {
+                "message": "Trekker user not found"
+            }, 404
+
 
         try:
 
+            # Update booking
+            booking.booking_status = "cancelled"
+
+
+            # Create notification
+            notification = Notification(
+
+                message=f"Your booking for {trek.trek_name} has been rejected.",
+
+                trekker_id=trekker.id
+
+            )
+
+            db.session.add(notification)
+
+
             db.session.commit()
 
+
+            # Send email through Celery
+            send_booking_rejected_email.delay(
+
+                user.email,
+
+                trekker.trekker_name,
+
+                trek.trek_name
+
+            )
+
+
             return {
-                "message":"Booking rejected successfully"
-            },200
-        
-        except Exception:
+                "message": "Booking rejected successfully"
+            }, 200
+
+
+        except Exception as e:
 
             db.session.rollback()
 
-        return {
-            "message": "Database Error"
-        },500
+            print("Reject Booking Error:", e)
+
+            return {
+                "message": "Database Error"
+            }, 500
 
 
 #======= Trekker's Booking Route ============
@@ -188,13 +300,16 @@ class MyBookings(Resource):
 
                 "booking_id": booking.id,
 
+                "trek_id": booking.trek_id,
+
                 "trek_name": trek.trek_name if trek else None,
 
                 "location": trek.location if trek else None,
 
                 "total_people": booking.total_people,
 
-                "booking_date": booking.booking_date,
+                "booking_date": booking.booking_date.isoformat()
+                    if booking.booking_date else None,
 
                 "booking_status": booking.booking_status,
 

@@ -142,8 +142,8 @@ class GetSingleTrek(Resource):
                 "available_slots": trek.available_slots,
                 "price": trek.price,
                 "description": trek.trek_description,
-                "start_date": trek.start_date,
-                "end_date": trek.end_date,
+                "start_date":  trek.start_date.isoformat() if trek.start_date else None,
+                "end_date":  trek.end_date.isoformat() if trek.end_date else None,
                 "status": trek.status,
                 "trek_status": trek.trek_status,
                 "staff_id": trek.staff_id

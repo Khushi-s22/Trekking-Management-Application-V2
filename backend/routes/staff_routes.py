@@ -342,7 +342,6 @@ class UpdateTrekStatus(Resource):
         },500
 
 #View Trekkers of Assigned Trek AP
-
 class TrekkerList(Resource):
 
     @jwt_required()
@@ -405,11 +404,11 @@ class TrekkerList(Resource):
 
                 "trekker_id": trekker.id,
 
-                "trekker_name": trekker.trekker_name,
+                "name": trekker.trekker_name,
 
                 "email": user.email if user else None,
 
-                "phone_no": trekker.phone_no,
+                "phone": trekker.phone_no,
 
                 "gender": trekker.gender,
 
@@ -423,11 +422,14 @@ class TrekkerList(Resource):
 
                 "total_people": booking.total_people,
 
-                "booking_date": booking.booking_date,
+                "booking_date":
+                    booking.booking_date.isoformat()
+                    if booking.booking_date else None,
 
                 "booking_status": booking.booking_status,
 
-                "payment_status": booking.booking_payment_status
+                "payment_status":
+                    booking.booking_payment_status
 
             })
 
@@ -440,7 +442,6 @@ class TrekkerList(Resource):
             "trekkers": trekker_list
 
         }, 200
-
 
 class AddTrekHistory(Resource):
 
@@ -699,7 +700,11 @@ class StaffBookings(Resource):
 
                 "total_people": booking.total_people,
 
-                "booking_date": booking.booking_date,
+                "booking_date": (
+                    booking.booking_date.isoformat()
+                    if booking.booking_date
+                    else None
+                ),
 
                 "booking_status": booking.booking_status,
 
