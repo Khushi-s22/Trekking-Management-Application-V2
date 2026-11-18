@@ -152,4 +152,143 @@ Notifications include:
 
 Users can view notifications and mark them as read.
 
+---
+
+## 🚀 Installation & Setup
+
+### Prerequisites
+
+Make sure the following are installed on your system:
+
+- Python 3
+- Node.js and npm
+- Redis
+- Mailpit
+- Git
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/Khushi-s22/Trekking-Management-Application-V2.git
+cd Trekking-Management-Application-V2
+```
+
+### 2. Start Redis
+
+```bash
+sudo service redis-server start
+```
+
+Verify Redis is running:
+
+```bash
+redis-cli ping
+```
+
+Expected output:
+
+```text
+PONG
+```
+
+### 3. Start Mailpit
+
+Open a separate terminal and run:
+
+```bash
+mailpit
+```
+
+Mailpit Web UI:
+
+http://localhost:8025
+
+### 4. Setup Backend
+
+Open a terminal:
+
+```bash
+cd backend
+```
+
+Create a virtual environment:
+
+```bash
+python3 -m venv venv
+```
+
+Activate the virtual environment:
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+Start the Flask backend:
+
+```bash
+python3 app.py
+```
+
+### 5. Start Celery Worker
+
+Open another terminal in the project directory:
+
+```bash
+cd backend
+```
+
+Activate the virtual environment:
+
+```bash
+source venv/bin/activate
+```
+
+Start the Celery worker:
+
+```bash
+celery -A celery_app.celery worker --loglevel=info
+```
+
+### 6. Setup Frontend
+
+Open another terminal:
+
+```bash
+cd frontend
+```
+
+Install dependencies:
+
+```bash
+npm install
+```
+
+Start the Vue development server:
+
+```bash
+npm run dev
+```
+
+Open the URL provided by Vite in your browser.
+
+---
+
+## ▶️ Running the Application
+
+The following services must be running simultaneously:
+
+| Service | Command |
+|---|---|
+| Redis | `sudo service redis-server start` |
+| Mailpit | `mailpit` |
+| Flask Backend | `python3 app.py` |
+| Celery Worker | `celery -A celery_app.celery worker --loglevel=info` |
+| Frontend | `npm run dev` |
+
 

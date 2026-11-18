@@ -495,7 +495,7 @@ onMounted(async () => {
 
 
                         <router-link
-                            to="/treks"
+                            to="/trekker/treks"
                             class="action-card"
                         >
 
